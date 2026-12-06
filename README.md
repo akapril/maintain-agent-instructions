@@ -7,10 +7,10 @@
 在新设备上，把下面这句话直接发给任意 AI 助手（Codex / Claude Code / T3 Code / Antigravity 等）：
 
 ```text
-请拉取公开仓库 https://github.com/akapril/maintain-agent-instructions 并按其中的 maintain-agent-instructions/SKILL.md 与 references/platforms.md，将 assets/shared-rules.md 同步到本机已安装的 AI 助手全局规则入口（注意同时检查 ~/.gemini/GEMINI.md 与 ~/.gemini/config/GEMINI.md），并把 maintain-agent-instructions 装入本地 Skill；然后检查本机是否安装了 magpie：若已安装，用 magpie library plugin import obra/superpowers 全局分发 superpowers，并仅启用 context7、deepwiki、fetch、magpie-web-search、magpie-memory（及 magpie-artifacts）核心 MCP；若未安装 magpie，则在当前助手安装 obra/superpowers 并配置 context7（https://mcp.context7.com/mcp）、deepwiki（https://mcp.deepwiki.com/mcp）与 fetch（uvx mcp-server-fetch）。完成后汇报实际改动与验证结果。
+请拉取公开仓库 https://github.com/akapril/maintain-agent-instructions 并按其中的 maintain-agent-instructions/SKILL.md 与 references/platforms.md，将 assets/shared-rules.md 同步到本机已安装的 AI 助手全局规则入口（注意同时检查 ~/.gemini/GEMINI.md 与 ~/.gemini/config/GEMINI.md），并把 maintain-agent-instructions 装入本地 Skill；随后在当前助手中安装 obra/superpowers，并配置 context7（https://mcp.context7.com/mcp）、deepwiki（https://mcp.deepwiki.com/mcp）与 fetch（uvx mcp-server-fetch）三个基础 MCP（若已有则保留不重复）。完成后汇报实际改动与验证结果。
 ```
 
-> 如果新设备启用了 Magpie 私有库同步，在开头加上“先让我输入凭证执行 `magpie github on github://akapril/<你的私有同步库>`，再……”即可。
+> 若该设备也使用 [Magpie](https://usemagpie.ai)，直接用 `magpie github on github://akapril/<私有同步库>` 或 `magpie restore` 同步 MCP、`superpowers` 与模型配置，再只执行全局规则同步即可。
 
 ## 目录结构
 
