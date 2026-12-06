@@ -12,6 +12,46 @@ START = b"<!-- shared-ai-rules:begin -->"
 END = b"<!-- shared-ai-rules:end -->"
 
 
+def default_target_candidates():
+    home = Path.home()
+    candidates = [
+        home / ".codex/AGENTS.md",
+        home / ".claude/CLAUDE.md",
+        home / ".gemini/GEMINI.md",
+        home / ".gemini/config/GEMINI.md",
+        home / ".config/zed/AGENTS.md",
+        home / ".copilot/copilot-instructions.md",
+        home / ".hermes/SOUL.md",
+    ]
+    appdata = os.environ.get("APPDATA")
+    if appdata:
+        candidates.append(Path(appdata) / "Zed/AGENTS.md")
+    return candidates
+
+
+def resolve_targets(explicit_targets, discover, existing_only, source_key):
+    candidates = list(explicit_targets)
+    if discover:
+        candidates.extend(
+            path for path in default_target_candidates() if path.parent.is_dir()
+        )
+    resolved = []
+    seen = {source_key}
+    for target in candidates:
+        path = target.expanduser().absolute()
+        if existing_only and not path.parent.is_dir():
+            print(f"skip (missing dir): {path}")
+            continue
+        key = os.path.normcase(str(path.resolve()))
+        if key in seen:
+            if discover and not explicit_targets:
+                continue
+            raise ValueError(f"{path}: target is duplicated or aliases the source")
+        seen.add(key)
+        resolved.append(path)
+    return resolved
+
+
 def render(original, source):
     bom = BOM_UTF8 if original.startswith(BOM_UTF8) else b""
     body = original[len(bom):]
@@ -61,11 +101,24 @@ def write_file(path, original, updated):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
-    parser.add_argument("targets", metavar="target", type=Path, nargs="+")
+    parser.add_argument("targets", metavar="target", type=Path, nargs="*")
+    parser.add_argument(
+        "--discover",
+        action="store_true",
+        help="auto-include standard assistant rule files whose parent directory exists",
+    )
+    parser.add_argument(
+        "--existing",
+        action="store_true",
+        help="skip explicit targets whose parent directory does not exist",
+    )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="report differences without writing (default)")
     mode.add_argument("--apply", action="store_true", help="write only the shared blocks")
     args = parser.parse_args()
+
+    if not args.targets and not args.discover:
+        parser.error("pass at least one target path or --discover")
 
     source_path = args.source.expanduser().resolve()
     try:
@@ -75,16 +128,19 @@ def main():
     if not source or any(marker in source for marker in (b"<!-- shared-ai-rules:", b"<!-- magpie:", b"## Gemini Added Memories")):
         parser.error("source must be a nonempty UTF-8 file containing only the shared rules")
 
-    seen = {os.path.normcase(str(source_path))}
+    source_key = os.path.normcase(str(source_path))
+    try:
+        target_paths = resolve_targets(args.targets, args.discover, args.existing, source_key)
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+
+    if not target_paths:
+        parser.error("no matching target files found (check paths or installed assistant directories)")
+
     changes = []
-    for target in args.targets:
-        path = target.expanduser().absolute()
+    for path in target_paths:
         try:
             original = read_target(path)
-            key = os.path.normcase(str(path.resolve()))
-            if key in seen:
-                raise ValueError("target is duplicated or aliases the source")
-            seen.add(key)
             updated = render(original or b"", source)
         except (OSError, ValueError) as error:
             parser.error(f"{path}: {error}")

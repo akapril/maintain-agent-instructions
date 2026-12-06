@@ -23,20 +23,25 @@ macOS 和 Linux 的 `~` 是用户主目录。Windows 对应 `%USERPROFILE%`，Po
 | Codex | `$CODEX_HOME/AGENTS.md`，默认 `~/.codex/AGENTS.md`。有效的 `AGENTS.override.md` 优先。 |
 | Claude Code | `~/.claude/CLAUDE.md`，以实际 `CLAUDE_CONFIG_DIR` 为准。独立配置需要单独确认。 |
 | Gemini CLI | `~/.gemini/GEMINI.md`。同一文件可能同时含助手保存的个人记忆。 |
+| Antigravity / T3 Code | Antigravity 内核（`agy`）与 T3 Code 的 Antigravity 运行时通常读取 `~/.gemini/config/GEMINI.md`；T3 Code 切到 Codex 运行时，会通过 `shadow` 软链复用 `~/.codex/AGENTS.md`。 |
 | Zed Agent | `~/.config/zed/AGENTS.md`，Windows 通常是 `%APPDATA%/Zed/AGENTS.md`。Zed 内运行的外部助手使用自身入口。 |
 | Copilot | `~/.copilot/copilot-instructions.md`。VS Code 的入口取决于所选助手运行时。 |
 | Hermes Agent | 主实例全局沟通规则可放在 `~/.hermes/SOUL.md` 的附加块。自定义实例使用各自的 `HERMES_HOME`。保留现有身份设定。 |
 
-T3 Code 等宿主中，先确认选用的运行时及环境，例如 Codex 或 Claude Code。遇到 Antigravity、DeepSeek Harness 或 Magpie 管理的变体，可核对对应版本的文档和本机配置，避免沿用其他设备的默认路径。
+T3 Code 等宿主中，先确认选用的运行时及环境，例如 Codex、Claude Code 或 Antigravity（注意核对 `~/.gemini/GEMINI.md` 与 `~/.gemini/config/GEMINI.md` 是否同时存在）。遇到 DeepSeek Harness 或 Magpie 管理的变体，可核对对应版本的文档和本机配置，避免沿用其他设备的默认路径。
 
 [Codex 指令](https://learn.chatgpt.com/docs/agent-configuration/agents-md) · [Claude Code 指令与记忆](https://code.claude.com/docs/en/memory) · [Gemini CLI 上下文](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/gemini-md.md) · [Zed 指令](https://zed.dev/docs/ai/instructions) · [VS Code 指令](https://code.visualstudio.com/docs/agents/reference/custom-instructions-reference) · [Hermes SOUL.md](https://hermes-agent.nousresearch.com/docs/guides/use-soul-with-hermes) · [Magpie Library](https://usemagpie.ai/docs/library)
 
 ## 用同步脚本核对
 
-脚本只处理传入的 Markdown 文件。以下是在 Skill 目录内运行的示例，先确定规则源和目标入口。Windows 可将 `python3` 换成 `py -3`，路径用 PowerShell 的 `$env:USERPROFILE` 展开。
+脚本只处理传入或探测到的 Markdown 文件。以下是在 Skill 目录内运行的示例，Windows 可将 `python3` 换成 `py -3`，路径用 PowerShell 的 `$env:USERPROFILE` 展开。
 
 ```sh
-python3 scripts/sync_rules.py "/path/to/shared/AGENTS.md" "$HOME/.codex/AGENTS.md" "$HOME/.claude/CLAUDE.md"
+# 自动探测本机已安装客户端的标准入口并检查差异
+python3 scripts/sync_rules.py assets/shared-rules.md --discover
+
+# 或显式指定目标（加 --existing 可跳过本机未安装目录）
+python3 scripts/sync_rules.py assets/shared-rules.md "$HOME/.codex/AGENTS.md" "$HOME/.claude/CLAUDE.md" --existing
 ```
 
 检查结果为 0 表示一致，1 表示有差异，2 表示输入或文件错误。执行同一条命令并加 `--apply` 可在授权范围内写入。首次加入共享块前处理冲突的旧规则。脚本在目标不存在时可以创建文件，也可以更新已有块，保留块外内容。
